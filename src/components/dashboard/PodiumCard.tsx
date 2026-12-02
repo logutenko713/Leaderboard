@@ -1,24 +1,30 @@
-import type { Student } from '../../types/student';
+export interface PodiumItem {
+  id: string | number;
+  name: string;
+  score: number;
+}
 
 type PodiumPlace = 1 | 2 | 3;
 
 interface PodiumCardProps {
-  student: Student;
+  item: PodiumItem;
   place: PodiumPlace;
 }
 
-const placeConfig: Record<PodiumPlace, {
-  color: string;
-  icon: string;
-  avatarSize: string;
-  postHeight: string;
-  nameTextClass: string;
-  scoreTextClass: string;
-  borderClass: string;
-  badgeBgClass: string;
-  gradientClass: string;
-  gradientBorderClass: string;
-}> = {
+const placeConfig: Record<
+  PodiumPlace,
+  {
+    icon: string;
+    avatarSize: string;
+    postHeight: string;
+    nameTextClass: string;
+    scoreTextClass: string;
+    borderClass: string;
+    badgeBgClass: string;
+    gradientClass: string;
+    gradientBorderClass: string;
+  }
+> = {
   1: {
     icon: 'emoji_events',
     avatarSize: 'w-24 h-24 md:w-32 md:h-32',
@@ -54,39 +60,52 @@ const placeConfig: Record<PodiumPlace, {
   },
 };
 
-export function PodiumCard({ student, place }: PodiumCardProps) {
+export function PodiumCard({ item, place }: PodiumCardProps) {
   const config = placeConfig[place];
-  const initials = student.name
+  const initials = item.name
     .split(' ')
+    .slice(0, 2)
     .map((part) => part.charAt(0))
     .join('')
     .toUpperCase();
 
   return (
-    <div className={`flex flex-col items-center min-w-0 ${place === 1 ? '-mt-12 w-1/3 max-w-[240px]' : 'w-1/3 max-w-[200px]'}`}>
+    <div
+      className={`flex flex-col items-center min-w-0 ${
+        place === 1 ? '-mt-12 w-1/3 max-w-[240px]' : 'w-1/3 max-w-[200px]'
+      }`}
+    >
       <div className="relative mb-2">
-        <div className={`${config.avatarSize} rounded-full bg-surface-variant border-4 ${config.borderClass} shadow-lg flex items-center justify-center font-bold text-on-surface-variant text-xl`}>
-            {initials}
+        <div
+          className={`${config.avatarSize} rounded-full bg-surface-variant border-4 ${config.borderClass} shadow-lg flex items-center justify-center font-bold text-on-surface-variant text-xl`}
+        >
+          {initials}
         </div>
-        <div className={`absolute -bottom-2 ${place === 1 ? 'left-1/2 -translate-x-1/2 w-12 h-12' : '-right-2 w-8 h-8'} rounded-full ${config.badgeBgClass} flex items-center justify-center shadow-md border-2 border-white`}>
-            <span className="material-symbols-outlined text-lg">{config.icon}</span>
+        <div
+          className={`absolute -bottom-2 ${
+            place === 1 ? 'left-1/2 -translate-x-1/2 w-12 h-12' : '-right-2 w-8 h-8'
+          } rounded-full ${config.badgeBgClass} flex items-center justify-center shadow-md border-2 border-white`}
+        >
+          <span className="material-symbols-outlined text-lg">{config.icon}</span>
         </div>
       </div>
 
-      <div className="text-center">
-       <h4
-        title={student.name}
-        className={`${config.nameTextClass} text-on-background font-bold text-center break-words w-full`}
-      >
-        {student.name.split(' ').slice(0, 2).join(' ')}
-      </h4>
+      <div className="text-center w-full px-1">
+        <h4
+          title={item.name}
+          className={`${config.nameTextClass} text-on-background font-bold text-center break-words w-full line-clamp-2`}
+        >
+          {item.name}
+        </h4>
         <div className="flex items-center justify-center gap-1 mt-1">
-          <span className={`${config.scoreTextClass} text-primary font-bold`}>{student.score}</span>
-          <span className="text-label-sm text-on-surface-variant font-medium">XP</span>
+          <span className={`${config.scoreTextClass} text-primary font-bold`}>{item.score}</span>
+          <span className="text-label-sm text-on-surface-variant font-medium">Балл</span>
         </div>
       </div>
 
-      <div className={`w-full ${config.postHeight} bg-gradient-to-b ${config.gradientClass} rounded-t-lg mt-4 border-t-2 ${config.gradientBorderClass}`} />
+      <div
+        className={`w-full ${config.postHeight} bg-gradient-to-b ${config.gradientClass} rounded-t-lg mt-4 border-t-2 ${config.gradientBorderClass}`}
+      />
     </div>
   );
 }

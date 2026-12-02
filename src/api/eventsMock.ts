@@ -92,6 +92,8 @@ let eventRoomsMap: Record<string, EventRoom[]> = {
   ],
 };
 
+let publishedEventsMap: Record<string, string> = {};
+
 export async function listEvents(): Promise<FacultyEvent[]> {
   return [...events];
 }
@@ -295,8 +297,20 @@ export async function getEventResults(eventId: string): Promise<EventResultsData
     scoresheetTitle: event.scoresheetTitle || 'Предзащита ИТ, базовый',
     maxScore: event.scoresheetMaxScore || 8,
     isClosed: event.status === 'closed',
+    isPublished: Boolean(publishedEventsMap[eventId]),
+    publishedAt: publishedEventsMap[eventId],
     rooms: event.rooms.map((r) => r.name),
     experts: expertColumns,
     rows,
   };
+}
+
+export async function publishEventResults(eventId: string): Promise<EventResultsData> {
+  const now = new Date();
+  const formatted = `${now.getDate()} октября в ${now.getHours().toString().padStart(2, '0')}:${now
+    .getMinutes()
+    .toString()
+    .padStart(2, '0')}`;
+  publishedEventsMap[eventId] = formatted;
+  return (await getEventResults(eventId))!;
 }

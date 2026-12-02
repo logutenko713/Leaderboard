@@ -15,6 +15,8 @@ export interface EventResultsData {
   scoresheetTitle: string;
   maxScore: number;
   isClosed: boolean;
+  isPublished: boolean;
+  publishedAt?: string;
   rooms: string[];
   experts: { id: string; name: string }[];
   rows: TeamResultRow[];

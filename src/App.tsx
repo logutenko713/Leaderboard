@@ -3,17 +3,12 @@ import { LoginForm } from './components/LoginForm';
 import { LeaderboardTable } from './components/dashboard/LeaderboardTable';
 import { Podium } from './components/Podium';
 import { PageHeader } from './components/dashboard/PageHeader';
-import { RatingTypeSelector } from './components/dashboard/RatingTypeSelector';
-import type { RatingType } from './components/dashboard/RatingTypeSelector';
 import type { Period } from './components/dashboard/PageHeader';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
 import { ProfilePage } from './pages/ProfilePage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
-import { SkillFilter } from './components/dashboard/SkillFilter';
-import { useState, useEffect } from 'react';
-import { fetchLeaderboardStudents } from './api/leaderboard';
-import type { Student } from './types/student';
+import { useState } from 'react';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PermissionRoute } from './components/PermissionRoute';
 import { ScoresheetsPage } from './pages/ScoresheetsPage';
@@ -24,41 +19,75 @@ import { MyDefensesPage } from './pages/MyDefensesPage';
 import { DefenseRoomPage } from './pages/DefenseRoomPage';
 import { DefenseEvaluatePage } from './pages/DefenseEvaluatePage';
 import { EventResultsPage } from './pages/EventResultsPage';
+import type { TeamRowItem } from './components/dashboard/LeaderboardRow';
 
-const periodsByType: Record<RatingType, Period[]> = {
-	personal: ['week', 'month', 'semester', 'all_time'],
-	team: ['week', 'month', 'half_year'],
-	mentor: ['month', 'semester', 'all_time'],
-};
+const teamsData: TeamRowItem[] = [
+	{
+		id: 't-1',
+		name: 'Система анализа кода AI',
+		group: 'Программная инженерия',
+		hoursWorked: 140,
+		score: 1420,
+	},
+	{
+		id: 't-2',
+		name: 'Умный кампус ТПУ',
+		group: 'Информационные системы',
+		hoursWorked: 125,
+		score: 1380,
+	},
+	{
+		id: 't-3',
+		name: 'VR-тренажер лаборатории',
+		group: 'Компьютерная графика',
+		hoursWorked: 110,
+		score: 1290,
+	},
+	{
+		id: 't-4',
+		name: 'Чат-бот приёмной комиссии',
+		group: 'Программная инженерия',
+		hoursWorked: 98,
+		score: 1150,
+	},
+	{
+		id: 't-5',
+		name: 'Автоматизированная система графиков',
+		group: 'Прикладная информатика',
+		hoursWorked: 85,
+		score: 1080,
+	},
+	{
+		id: 't-6',
+		name: 'Мобильный гид по кампусу',
+		group: 'Информационная безопасность',
+		hoursWorked: 92,
+		score: 990,
+	},
+	{
+		id: 't-7',
+		name: 'Электронная очередь в деканат',
+		group: 'Программная инженерия',
+		hoursWorked: 76,
+		score: 940,
+	},
+	{
+		id: 't-8',
+		name: 'Поиск соседей по общежитию',
+		group: 'Информационные системы',
+		hoursWorked: 70,
+		score: 870,
+	},
+];
+
+const availablePeriods: Period[] = ['week', 'month', 'semester', 'all_time'];
 
 function App() {
 	const [period, setPeriod] = useState<Period>('month');
-	const [ratingType, setRatingType] = useState<RatingType>('personal');
-	const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
 
-	const [students, setStudents] = useState<Student[]>([]);
-	const [isLoadingStudents, setIsLoadingStudents] = useState(true);
-	const [loadError, setLoadError] = useState<string | null>(null);
-
-	useEffect(() => {
-		fetchLeaderboardStudents()
-			.then(setStudents)
-			.catch(() => setLoadError('Не удалось загрузить рейтинг'))
-			.finally(() => setIsLoadingStudents(false));
-	}, []);
-
-	const handleRatingTypeChange = (type: RatingType) => {
-		setRatingType(type);
-		setPeriod(periodsByType[type][0]);
-	};
-
-	const allSkills = Array.from(new Set(students.flatMap((s) => s.skills))).sort();
-
-	const filteredStudents = selectedSkill
-		? students.filter((s) => s.skills.includes(selectedSkill))
-		: students;
-
-	const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
+	const sorted = [...teamsData].sort((a, b) => b.score - a.score);
+	const podiumTeams = sorted.slice(0, 3);
+	const tableTeams = sorted.slice(3);
 
 	return (
 		<Routes>
@@ -71,42 +100,11 @@ function App() {
 							<PageHeader
 								period={period}
 								onPeriodChange={setPeriod}
-								availablePeriods={periodsByType[ratingType]}
+								availablePeriods={availablePeriods}
 							/>
-							<RatingTypeSelector activeType={ratingType} onTypeChange={handleRatingTypeChange} />
 
-							{ratingType === 'personal' ? (
-								<>
-									{selectedSkill ? (
-										<>
-											<div className="mb-6">
-												<SkillFilter
-													availableSkills={allSkills}
-													selectedSkill={selectedSkill}
-													onSkillChange={setSelectedSkill}
-												/>
-											</div>
-											<LeaderboardTable students={sorted} startRank={1} />
-										</>
-									) : (
-										<>
-											<Podium students={sorted.slice(0, 3)} />
-											<div className="mb-6">
-												<SkillFilter
-													availableSkills={allSkills}
-													selectedSkill={selectedSkill}
-													onSkillChange={setSelectedSkill}
-												/>
-											</div>
-											<LeaderboardTable students={sorted.slice(3)} startRank={4} />
-										</>
-									)}
-								</>
-							) : (
-								<div className="text-center py-16 text-on-surface-variant text-body-lg">
-									Этот раздел скоро появится
-								</div>
-							)}
+							<Podium items={podiumTeams} />
+							<LeaderboardTable items={tableTeams} startRank={4} />
 						</DashboardLayout>
 					</ProtectedRoute>
 				}

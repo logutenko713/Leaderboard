@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getEventResults } from '../api/eventsMock';
+import { getEventResults, publishEventResults } from '../api/eventsMock';
 import type { EventResultsData } from '../types/results';
 
 export function EventResultsPage() {
@@ -10,6 +10,8 @@ export function EventResultsPage() {
   const [data, setData] = useState<EventResultsData | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'average' | 'order'>('average');
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -19,6 +21,15 @@ export function EventResultsPage() {
       setIsLoading(false);
     });
   }, [id]);
+
+  const handleConfirmPublish = async () => {
+    if (!id) return;
+    const updated = await publishEventResults(id);
+    setData(updated);
+    setIsPublishModalOpen(false);
+    setToastMessage('Итоги мероприятия успешно опубликованы!');
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   if (isLoading) return <div className="p-8 text-on-surface-variant">Загрузка итогов...</div>;
   if (!data) return <div className="p-8 text-rose-600">Результаты не найдены</div>;
@@ -35,6 +46,13 @@ export function EventResultsPage() {
 
   return (
     <div className="space-y-6">
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-50 rounded-xl bg-neutral-900 text-white px-4 py-3 shadow-xl flex items-center gap-2 text-xs font-semibold">
+          <span className="material-symbols-outlined text-emerald-400 text-base">check_circle</span>
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
       <div>
         <div className="flex items-center gap-1.5 text-xs text-on-surface-variant mb-1">
           <button
@@ -59,7 +77,7 @@ export function EventResultsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
             {!data.isClosed ? (
               <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
                 Предварительные итоги
@@ -67,6 +85,22 @@ export function EventResultsPage() {
             ) : (
               <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
                 Окончательные итоги
+              </span>
+            )}
+
+            {!data.isPublished ? (
+              <button
+                type="button"
+                onClick={() => setIsPublishModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-success text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container shadow-xs cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-base">publish</span>
+                ОПУБЛИКОВАТЬ
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                <span className="material-symbols-outlined text-base text-emerald-600">check_circle</span>
+                Опубликовано {data.publishedAt}
               </span>
             )}
           </div>
@@ -167,6 +201,43 @@ export function EventResultsPage() {
           </table>
         </div>
       </div>
+
+      {isPublishModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setIsPublishModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-on-surface">Опубликовать итоги мероприятия?</h3>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Баллы и распределение мест станут доступны всем студентам в общем рейтинге и в профилях команд.
+            </p>
+            <div className="p-3 rounded-xl bg-surface-container flex items-center gap-2 text-xs text-on-surface font-medium">
+              <span className="material-symbols-outlined text-emerald-600 text-base">visibility</span>
+              <span>Результаты появятся на главной странице рейтинга</span>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsPublishModalOpen(false)}
+                className="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:bg-surface-container cursor-pointer"
+              >
+                ОТМЕНА
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPublish}
+                className="px-5 py-2 rounded-lg bg-success text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container cursor-pointer shadow-sm"
+              >
+                ОПУБЛИКОВАТЬ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
