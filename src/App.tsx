@@ -6,7 +6,6 @@ import { PageHeader } from './components/dashboard/PageHeader';
 import { RatingTypeSelector } from './components/dashboard/RatingTypeSelector';
 import type { RatingType } from './components/dashboard/RatingTypeSelector';
 import type { Period } from './components/dashboard/PageHeader';
-import { mockStudents } from './data/mockStudents';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
 import { ProfilePage } from './pages/ProfilePage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
@@ -17,10 +16,14 @@ import { fetchLeaderboardStudents } from './api/leaderboard';
 import type { Student } from './types/student';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PermissionRoute } from './components/PermissionRoute';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ScoresheetsPage } from './pages/ScoresheetsPage';
 import { ScoresheetEditorPage } from './pages/ScoresheetEditorPage';
-
+import { EventsPage } from './pages/EventsPage';
+import { EventManagePage } from './pages/EventManagePage';
+import { MyDefensesPage } from './pages/MyDefensesPage';
+import { DefenseRoomPage } from './pages/DefenseRoomPage';
+import { DefenseEvaluatePage } from './pages/DefenseEvaluatePage';
+import { EventResultsPage } from './pages/EventResultsPage';
 
 const periodsByType: Record<RatingType, Period[]> = {
 	personal: ['week', 'month', 'semester', 'all_time'],
@@ -51,13 +54,11 @@ function App() {
 
 	const allSkills = Array.from(new Set(students.flatMap((s) => s.skills))).sort();
 
-const filteredStudents = selectedSkill
-	? students.filter((s) => s.skills.includes(selectedSkill))
-	: students;
+	const filteredStudents = selectedSkill
+		? students.filter((s) => s.skills.includes(selectedSkill))
+		: students;
 
-const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
-	const podiumStudents = sorted.slice(0, 3);
-	const tableStudents = sorted.slice(3);
+	const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
 
 	return (
 		<Routes>
@@ -74,11 +75,6 @@ const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
 							/>
 							<RatingTypeSelector activeType={ratingType} onTypeChange={handleRatingTypeChange} />
 
-							{/* <SkillFilter
-								availableSkills={allSkills}
-								selectedSkill={selectedSkill}
-								onSkillChange={setSelectedSkill}
-							/> */}
 							{ratingType === 'personal' ? (
 								<>
 									{selectedSkill ? (
@@ -148,16 +144,6 @@ const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
 				}
 			/>
 			<Route
-				path="/defenses"
-				element={
-					<ProtectedRoute>
-						<DashboardLayout>
-							<PlaceholderPage title="Мои предзащиты" />
-						</DashboardLayout>
-					</ProtectedRoute>
-				}
-			/>
-			<Route
 				path="/scoresheets"
 				element={
 					<PermissionRoute permission="organizer">
@@ -171,9 +157,9 @@ const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
 				path="/scoresheets/:id"
 				element={
 					<PermissionRoute permission="organizer">
-					<DashboardLayout>
-						<ScoresheetEditorPage />
-					</DashboardLayout>
+						<DashboardLayout>
+							<ScoresheetEditorPage />
+						</DashboardLayout>
 					</PermissionRoute>
 				}
 			/>
@@ -182,9 +168,59 @@ const sorted = [...filteredStudents].sort((a, b) => b.score - a.score);
 				element={
 					<PermissionRoute permission="organizer">
 						<DashboardLayout>
-							<PlaceholderPage title="Мероприятия" />
+							<EventsPage />
 						</DashboardLayout>
 					</PermissionRoute>
+				}
+			/>
+			<Route
+				path="/events/:id"
+				element={
+					<PermissionRoute permission="organizer">
+						<DashboardLayout>
+							<EventManagePage />
+						</DashboardLayout>
+					</PermissionRoute>
+				}
+			/>
+			<Route
+				path="/events/:id/results"
+				element={
+					<PermissionRoute permission="organizer">
+						<DashboardLayout>
+							<EventResultsPage />
+						</DashboardLayout>
+					</PermissionRoute>
+				}
+			/>
+			<Route
+				path="/defenses"
+				element={
+					<ProtectedRoute>
+						<DashboardLayout>
+							<MyDefensesPage />
+						</DashboardLayout>
+					</ProtectedRoute>
+				}
+			/>
+			<Route
+				path="/defenses/:eventId/room/:roomId"
+				element={
+					<ProtectedRoute>
+						<DashboardLayout>
+							<DefenseRoomPage />
+						</DashboardLayout>
+					</ProtectedRoute>
+				}
+			/>
+			<Route
+				path="/defenses/:eventId/room/:roomId/team/:teamId"
+				element={
+					<ProtectedRoute>
+						<DashboardLayout>
+							<DefenseEvaluatePage />
+						</DashboardLayout>
+					</ProtectedRoute>
 				}
 			/>
 		</Routes>

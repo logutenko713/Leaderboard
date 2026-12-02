@@ -85,3 +85,20 @@ export async function duplicateScoresheet(id: string): Promise<string | null> {
 
   return newId;
 }
+
+export async function saveScoresheet(detail: ScoresheetDetail): Promise<void> {
+  details[detail.id] = detail;
+
+  sheets = sheets.map((sheet) =>
+    sheet.id === detail.id
+      ? {
+          ...sheet,
+          title: detail.title.trim() || 'Без названия',
+          criteriaCount: detail.criteria.length,
+          maxScore: sheetMax(detail.criteria),
+          status: detail.status,
+          updatedAt: new Date().toISOString().slice(0, 10),
+        }
+      : sheet,
+  );
+}

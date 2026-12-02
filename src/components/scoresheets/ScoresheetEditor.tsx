@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { ScoresheetDetail, ScoresheetLevel } from '../../types/scoresheet';
 import {
   MIN_LEVELS,
@@ -8,7 +8,7 @@ import {
   renumberLevels,
   sheetMax,
 } from '../../utils/scoresheet';
-import { duplicateScoresheet } from '../../api/scoresheetsMock';
+import { duplicateScoresheet, saveScoresheet } from '../../api/scoresheetsMock';
 import { useAutosave } from '../../hooks/useAutosave';
 import { ScoresheetStatusBadge } from './ScoresheetStatusBadge';
 import { SaveIndicator } from './SaveIndicator';
@@ -16,6 +16,7 @@ import { CriterionCard } from './CriterionCard';
 import { ScoresheetPreview } from './ScoresheetPreview';
 import { UndoToast } from './UndoToast';
 import { ConfirmDialog } from './ConfirmDialog';
+
 
 interface ScoresheetEditorProps {
   initial: ScoresheetDetail;
@@ -36,9 +37,12 @@ export function ScoresheetEditor({ initial }: ScoresheetEditorProps) {
   const [criterionToDeleteId, setCriterionToDeleteId] = useState<string | null>(null);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveStatus = useAutosave(sheet);
-
   const readOnly = sheet.status === 'locked';
+  const { status: saveStatus, flush } = useAutosave(
+    sheet,
+    readOnly ? undefined : saveScoresheet,
+  );
+  const [isLeaving, setIsLeaving] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -173,13 +177,23 @@ export function ScoresheetEditor({ initial }: ScoresheetEditorProps) {
     if (newId) navigate(`/scoresheets/${newId}`);
   };
 
+  const handleLeave = async () => {
+    setIsLeaving(true);
+    await flush();
+    navigate('/scoresheets');
+  };
+
   const currentMax = sheetMax(sheet.criteria);
 
   return (
     <div>
-      <Link to="/scoresheets" className="text-label-sm text-primary hover:underline">
+      <button
+        type="button"
+        onClick={handleLeave}
+        className="text-label-sm text-primary hover:underline cursor-pointer"
+      >
         Оценочные листы /
-      </Link>
+      </button>
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mt-2 mb-8">
         <h1 className="text-headline-xl md:text-display-lg text-on-background break-words min-w-0">
@@ -280,6 +294,16 @@ export function ScoresheetEditor({ initial }: ScoresheetEditorProps) {
               Добавить критерий
             </button>
           )}
+          <div className="mt-8 flex justify-end">
+            <button
+              type="button"
+              onClick={handleLeave}
+              disabled={isLeaving}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-success text-white text-label-md uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {isLeaving ? 'Сохраняем…' : 'К списку'}
+            </button>
+          </div>
         </div>
 
         <aside className="lg:sticky lg:top-24">
